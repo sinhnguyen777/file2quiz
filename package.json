@@ -11,10 +11,16 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
+    "buffer": "^6.0.3",
+    "jszip": "^3.10.2",
     "mammoth": "^1.13.1",
+    "path-browserify": "^1.0.1",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8",
+    "readable-stream": "^4.8.0",
+    "word-extractor": "^1.0.4"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
