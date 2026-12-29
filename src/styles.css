@@ -1,0 +1,29 @@
+:root{--bg:#f6f7fb;--card:#fff;--tx:#1d2433;--mut:#6b7385;--pri:#3b5bdb;--ok:#2f9e44;--bad:#e03131;--warn:#f08c00;--bd:#e3e6ee}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.55 system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+main{max-width:860px;margin:0 auto;padding:12px 16px 60px}
+header{display:flex;align-items:center;padding:8px 0}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:20px;margin-bottom:14px}
+h1{font-size:22px;margin:0 0 6px}h2{margin:0}h3{margin:6px 0 12px}
+.muted{color:var(--mut)}.small{font-size:13px}.error{color:var(--bad)}.sp{flex:1}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+button{font:inherit;border:1px solid var(--bd);background:#fff;border-radius:8px;padding:8px 14px;cursor:pointer}
+button.primary{background:var(--pri);border-color:var(--pri);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+input,textarea,select{font:inherit;border:1px solid var(--bd);border-radius:6px;padding:6px 8px}
+textarea{width:100%;margin:4px 0}.row input{flex:1}input.num{width:80px;flex:none}.title{width:100%;font-weight:600}
+.drop{border:2px dashed var(--bd);border-radius:12px;padding:36px;text-align:center;color:var(--mut);cursor:pointer;margin:12px 0}
+.drop.over{border-color:var(--pri);background:#edf2ff}
+.notice{background:#fff9db;border:1px solid #ffe066;border-radius:8px;padding:8px 12px;margin:10px 0}
+.q{border-top:1px solid var(--bd);padding:12px 0}.letter{width:18px}
+.flag{color:var(--warn);font-size:12px;margin-right:8px}
+.sticky{position:sticky;bottom:0;background:var(--card);padding:10px 0;border-top:1px solid var(--bd)}
+.opt{display:block;width:100%;text-align:left;margin:8px 0;padding:12px;border-radius:10px}
+.opt.sel{border-color:var(--pri);background:#edf2ff}
+.timer{font-variant-numeric:tabular-nums}.timer.low{color:var(--bad)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,40px);gap:6px}
+.grid button{padding:6px 0;position:relative}
+.grid .done{background:#d0ebff}.grid .cur{outline:2px solid var(--pri)}
+.grid .mk::after{content:"";position:absolute;top:2px;right:2px;width:7px;height:7px;border-radius:50%;background:var(--warn)}
+.big{font-size:40px;font-weight:700}.bad{color:var(--bad)}.good{color:var(--ok)}
+@media(max-width:560px){.card{padding:14px}}
