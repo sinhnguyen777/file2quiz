@@ -59,3 +59,4 @@ textarea{width:100%;margin:6px 0;resize:vertical}.row input{flex:1}input.num{wid
 .ans.bad{background:var(--bad-soft)}.ans.good{background:var(--ok-soft)}
 .share input{width:100%;margin-top:6px}
 @media(max-width:560px){.card{padding:16px;border-radius:14px}h1{font-size:24px}.drop{padding:34px 14px}}
+a.logo,a.pill{text-decoration:none;color:inherit}a.pill:hover{border-color:var(--pri);color:var(--pri)}
