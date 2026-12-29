@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Demo: Làm trắc nghiệm từ file đề</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--tx:#1d2433;--mut:#6b7385;--pri:#3b5bdb;--ok:#2f9e44;--bad:#e03131;--warn:#f08c00;--bd:#e3e6ee}
+*{box-sizing:border-box}body{margin:0;font:15px/1.55 system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+header{background:var(--card);border-bottom:1px solid var(--bd);padding:12px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header h1{font-size:17px;margin:0}.note{color:var(--warn);font-size:13px}
+main{max-width:920px;margin:20px auto;padding:0 16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:20px;margin-bottom:16px}
+button{font:inherit;border:1px solid var(--bd);background:#fff;border-radius:8px;padding:8px 14px;cursor:pointer}
+button.pri{background:var(--pri);color:#fff;border-color:var(--pri)}button:disabled{opacity:.4;cursor:default}
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button.on{background:var(--pri);color:#fff}
+textarea{width:100%;height:200px;font:13px monospace;border:1px solid var(--bd);border-radius:8px;padding:10px}
+.drop{border:2px dashed var(--bd);border-radius:12px;padding:28px;text-align:center;color:var(--mut)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sp{flex:1}
+.opt{display:block;width:100%;text-align:left;margin:8px 0;padding:12px;border-radius:10px}
+.opt.sel{border-color:var(--pri);background:#edf2ff}.opt.ok{border-color:var(--ok);background:#ebfbee}.opt.no{border-color:var(--bad);background:#fff5f5}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,38px);gap:6px}
+.grid button{padding:6px 0;text-align:center;position:relative}
+.grid .done{background:#d0ebff}.grid .cur{outline:2px solid var(--pri)}.grid .mk::after{content:"";position:absolute;top:2px;right:2px;width:7px;height:7px;border-radius:50%;background:var(--warn)}
+.grid .g-ok{background:#d3f9d8}.grid .g-no{background:#ffe3e3}
+.timer{font-variant-numeric:tabular-nums;font-weight:600}.mut{color:var(--mut)}.big{font-size:40px;font-weight:700}
+.flag{color:var(--warn);font-size:12px}.rv input[type=text]{width:100%;border:1px solid var(--bd);border-radius:6px;padding:6px;margin:2px 0}
+.rv .q{border-top:1px solid var(--bd);padding:12px 0}.rv select{margin-left:6px}
+.hide{display:none}
+</style></head><body>
+<header><h1>📝 Quiz từ file đề (demo)</h1><span class="note">Đề và kết quả tự động xóa sau 7 ngày nếu bạn bấm Lưu/Chia sẻ.</span><span class="sp"></span><span class="mut" id="stat"></span></header>
+<main>
+<section id="s-load" class="card">
+  <div class="tabs"><button id="t1" class="on">Đề mẫu (Lịch sử 12, Quảng Nam)</button><button id="t2">Dán text đề</button><button id="t3">Tải file</button></div>
+  <div id="p1"><p>Dữ liệu thật đã tách từ file PDF/Word bằng bộ parse thử: 30 câu, 30 đáp án.</p><button class="pri" id="useSample">Dùng đề mẫu</button></div>
+  <div id="p2" class="hide"><p class="mut">Dán đề có dạng "Câu 1. ... A. ... B. ... C. ... D. ..." và bảng đáp án cuối ("1. D 2. A ..."). Bản demo dùng bộ parse JS đơn giản.</p><textarea id="raw"></textarea><div class="row"><button class="pri" id="parseRaw">Tách câu</button></div></div>
+  <div id="p3" class="hide"><div class="drop">Kéo thả PDF/.docx vào đây<br><span class="mut">Bản thật: <code>pdf.js</code> và <code>mammoth.js</code> đọc ngay trên trình duyệt, file không rời máy bạn. Bản demo này chưa gắn hai thư viện đó.</span></div></div>
+  <div id="draftBox" class="hide" style="margin-top:12px"><b>Có bài làm dở.</b> <button id="resume" class="pri">Làm tiếp</button> <button id="drop">Bỏ bản nháp</button></div>
+</section>
+
+<section id="s-review" class="card hide rv">
+  <div class="row"><h3 style="margin:0">Xem lại và sửa câu hỏi</h3><span class="sp"></span><span id="rvInfo" class="mut"></span><button class="pri" id="startQuiz">Bắt đầu làm bài</button></div>
+  <div id="rvList"></div>
+</section>
+
+<section id="s-quiz" class="hide">
+  <div class="card row"><span class="timer" id="clock"></span><span class="sp"></span><span class="mut" id="prog"></span><button id="submit" class="pri">Nộp bài</button></div>
+  <div class="card"><div id="qnum" class="mut"></div><h3 id="qtext" style="margin:6px 0 12px"></h3><div id="opts"></div>
+    <div class="row" style="margin-top:12px"><button id="prev">← Trước</button><button id="next">Sau →</button><button id="mark">🚩 Đánh dấu</button></div></div>
+  <div class="card"><div class="grid" id="grid"></div></div>
+</section>
+
+<section id="s-result" class="card hide">
+  <div class="mut">Kết quả</div><div class="big" id="score"></div><div id="rInfo" class="mut"></div>
+  <p class="note">Bản ghi này sẽ tự xóa sau 7 ngày nếu được lưu. <span id="saved"></span></p>
+  <div class="row"><button class="pri" id="saveSim">Lưu (mô phỏng Supabase)</button><button id="retry">Làm lại</button><button id="home">Đề khác</button></div>
+  <h4>Câu sai</h4><div id="wrong"></div>
+</section>
+</main>
+<script>
+const SAMPLE={"questions": [{"number": 1, "text": "Vận dụng linh hoạt và thể hiện sự tôn trọng nguyên tắc hoạt động của Liên hợp quốc, Đảng ta xác định mục tiêu đối ngoại tại Đại hội đại biểu toàn quốc lần thứ XII là (Trích Những điểm mới trong văn kiện ĐHĐB toàn quốc lần thứ XII, Trang 88)", "options": {"A": "“Vì lợi ích quốc gia, dân tộc trên hết, mở rộng quan hệ quốc tế trên cơ sở bình đẳng và hai bên cùng có lợi”.", "B": "“Đặt lợi ích quốc gia, dân tộc lên hàng đầu, mở rộng quan hệ trên cơ sở luật pháp quốc tế và hai bên cùng có lợi”.", "C": "“Đảm bảo lợi ích quốc gia, dân tộc, bình đẳng, mở rộng quan hệ quốc tế và các bên cùng có lợi”.", "D": "“ Bảo đảm lợi ích tối cao của quốc gia – dân tộc, trên cơ sở các nguyên tắc cơ bản của luật pháp quốc tế, bình đẳng và cùng có lợi”."}, "answer": "D"}, {"number": 2, "text": "Chiến lược phát triển kinh tế mà nhóm 5 nước sáng lập ASEAN tiến hành thời kì đầu sau khi giành độc lập là gì?", "options": {"A": "Công nghiệp hóa thay thế xuất khẩu.", "B": "Phát triển kinh tế lấy xuất khẩu làm chủ đạo.", "C": "Đẩy mạnh kinh tế đối ngoại, lấy nhập khẩu làm chủ đạo.", "D": "Công nghiệp hóa thay thế nhập khẩu."}, "answer": "D"}, {"number": 3, "text": "Cách mạng khoa học- kỹ thuật ngày nay có đặc điểm lớn nhất là", "options": {"A": "sự bùng nổ về thông tin và đời sống con người kém an toàn.", "B": "chinh phục được vũ trụ và đưa con người lên mặt trăng.", "C": "chế tạo vũ khí hủy diệt và xung đột diễn ra nhiều nơi.", "D": "khoa học trở thành lực lượng sản xuất trực tiếp."}, "answer": "D"}, {"number": 4, "text": "Một trong những chính sách đối ngoại của Liên bang Nga từ năm 1991 đến năm 2000 là", "options": {"A": "thực hiện chính sách hòa bình.", "B": "ngả về phương Tây.", "C": "bình thường hóa quan hệ với tất cả các nước.", "D": "quan hệ tốt với các nước Châu Phi, Châu Á."}, "answer": "B"}, {"number": 5, "text": "Nội dung nào không có trong Hiệp định sơ bộ (6 – 3 – 1946) được kí giữa Việt Nam và Pháp?", "options": {"A": "Hai bên thực hiện ngừng bắn ở Nam Bộ.", "B": "Ta đồng ý cho quân Pháp ra miền Bắc thay thế quân Tưởng.", "C": "Pháp công nhận Việt Nam là quốc gia tự do.", "D": "Pháp công nhận Việt Nam là một quốc gia độc lập."}, "answer": "D"}, {"number": 6, "text": "Ngày 2 – 9 – 1945 nước ta diễn ra sự kiện trọng đại gì?", "options": {"A": "Vua Bảo Đại tuyên bố thoái vị.", "B": "Chủ tịch Hồ Chí Minh đọc tuyên ngôn độc lập.", "C": "Lệnh Tổng khởi nghĩa được ban bố trong cả nước.", "D": "Chủ tịch Hồ Chí Minh về đến Hà Nội."}, "answer": "B"}, {"number": 7, "text": "Tư tưởng cốt lõi trong Cương lĩnh chính trị đầu tiên của Đảng Cộng sản Việt Nam là", "options": {"A": "tự do và dân chủ.", "B": "ruộng đất cho dân cày.", "C": "đoàn kết với cách mạng thế giới.", "D": "độc lập và tự do."}, "answer": "D"}, {"number": 8, "text": "Yếu tố khách quan nào đã tạo thuận lợi cho cuộc đấu tranh của nhân dân ta trong những năm 1936 - 1939?", "options": {"A": "Chủ nghĩa phát xít xuất hiện, chuẩn bị gây Chiến tranh thế giới thứ hai.", "B": "Chính phủ Mặt trận Nhân dân lên cầm quyền ở Pháp.", "C": "Ở Đông Dương có Toàn quyền mới.", "D": "Pháp cử một phái đoàn sang điều tra tình Đông Dương."}, "answer": "B"}, {"number": 9, "text": "Mục tiêu đấu tranh của nhân dân Đông Dương trong những năm 1936 – 1939 là", "options": {"A": "tiêu diệt tận gốc phát xít và nguy cơ chiến tranh.", "B": "tự do, dân sinh, dân chủ, cơm áo và hòa bình.", "C": "bảo vệ hòa bình và an ninh thế giới.", "D": "độc lập dân tộc và ruộng đất dân cày."}, "answer": "B"}, {"number": 10, "text": "Cuộc khủng hoảng kinh tế thế giới (1929 – 1933) gây ra hậu quả lớn nhất đối với xã hội Việt Nam là", "options": {"A": "làm trầm trọng thêm tình trạng đói khổ.", "B": "tinh thần đấu tranh của nhân dân đi xuống.", "C": "công nhân thất nghiệp, giá lúa gạo tăng.", "D": "tăng thêm tình trạng chiếm đoạt ruộng đất."}, "answer": "A"}, {"number": 11, "text": "Ngày 23 – 9 – 1945 đã diễn ra sự kiện lịch sử gì ?", "options": {"A": "Pháp mở rộng đánh chiếm các tỉnh thành ở Bắc Kỳ, Nam kỳ.", "B": "Pháp nổ súng ở Nam Bộ, chính thức xâm lược Việt Nam lần thứ hai.", "C": "Pháp đánh chiếm một số vị trí quan trọng, và gởi tối hậu thư cho ta.", "D": "Chủ tịch Hồ Chí Minh ký sắc lệnh lập “ Nha bình dân học vụ”."}, "answer": "B"}, {"number": 12, "text": "Tháng 8 –1948, ở phía Nam bán đảo Triều Tiên nước nào được thành lập?", "options": {"A": "Đại Hàn Dân quốc (Hàn Quốc).", "B": "Cộng hòa Dân chủ Nhân dân Hàn Quốc.", "C": "Cộng hòa Dân chủ Nhân dân Triều Tiên.", "D": "Cộng hòa Dân chủ Nam Triều Tiên."}, "answer": "A"}, {"number": 13, "text": "Mĩ đối mặt với nguy cơ mới nào khi bước sang thế kỉ XXI ?", "options": {"A": "Ô nhiễm môi trường.", "B": "Tệ nạn xã hội tăng.", "C": "Chủ nghĩa khủng bố.", "D": "Khủng hoảng kinh tế."}, "answer": "C"}, {"number": 14, "text": "Năm 1929 An Nam Cộng sản đảng ra đời từ tổ chức cách mạng nào ?", "options": {"A": "Hội Việt Nam Cách mạng Thanh niên .", "B": "Tân Việt Cách mạng đảng.", "C": "Viêt Nam Quốc dân đảng.", "D": "Hội Phục Việt."}, "answer": "A"}, {"number": 15, "text": "Nước nào khởi đầu cuộc cách mạng khoa học - kĩ thuật lần thứ 2 trên thế giới?", "options": {"A": "Mĩ .", "B": "Liên Xô.", "C": "Anh.", "D": "Nhật Bản."}, "answer": "A"}, {"number": 16, "text": "Đỉnh cao của phong trào cách mạng Việt Nam 1930 – 1931 là", "options": {"A": "biểu tình ở Vinh – Bến Thủy.", "B": "Xô viết Nghệ – Tĩnh.", "C": "biểu tình ở Hưng nguyên.", "D": "Xô viết Hà Tĩnh."}, "answer": "B"}, {"number": 17, "text": "Nội dung nào phản ánh bao quát nhất ý nghĩa sự ra đời Đảng Cộng sản Việt Nam đầu năm 1930?", "options": {"A": "Chấm dứt thời kì khủng hoảng về đường lối cách mạng.", "B": "Mở ra một bước ngoặt vĩ đại trong lịch sử cách mạng. .", "C": "Kết thúc sự khủng hoảng về con đường giải phóng dân tộc .", "D": "Mở ra thời kì mới, thời kì độc lập dân tộc."}, "answer": "B"}, {"number": 18, "text": "Thời cơ “ngàn năm có một” trong Tổng khởi nghĩa tháng Tám năm 1945 được Đảng ta xác định chỉ tồn tại trong khoảng thời gian từ", "options": {"A": "sau khi Nhật đầu hàng Đồng minh đến trước khi quân Đồng minh vào Đông Dương.", "B": "sau khi Nhật đầu hàng Đồng minh đến khi quân Đồng minh vào Đông Dương.", "C": "khi Nhật đảo chính Pháp đến trước khi quân Đồng minh vào Đông Dương.", "D": "trước khi Nhật đầu hàng Đồng minh đến sau khi quân Đồng minh vào Đông Dương."}, "answer": "A"}, {"number": 19, "text": "Sự kiện nào đánh dấu Nguyễn Ái Quốc bước đầu tìm thấy con đường cứu nước đúng đắn?", "options": {"A": "Gửi bản Yêu sách đến hội nghị Vécxai (1919).", "B": "Tham gia sáng lập Đảng Cộng sản Pháp (1920).", "C": "Đọc bản Sơ thảo lần thứ nhất Luận cương của Lênin (1920).", "D": "Tham gia sáng lập Hội Liên hiệp thuộc địa ở Pari (1921)."}, "answer": "C"}, {"number": 20, "text": "Từ đầu những năm 90 của thế kỷ XX Nhật Bản nỗ lực vươn lên thành", "options": {"A": "một cường quốc chính trị để tương xứng với vị thế siêu cường kinh tế.", "B": "ủy viên không thường trực Hội đồng Bảo an Liên hợp quốc.", "C": "\"đế quốc kinh tế\" và tham gia tất cả các tổ chức trên thế giới.", "D": "siêu cường kinh tế, thống trị thế giới."}, "answer": "A"}, {"number": 21, "text": "Pháp tiến hành khai thác thuộc địa lần thứ hai ở Việt Nam nhằm", "options": {"A": "mở rộng thị trường để tiêu thụ hàng hóa của nước Pháp.", "B": "bù đắp những thiệt hại do Chiến tranh thế giới lần thứ nhất gây ra.", "C": "tăng cường sức mạnh tổng hợp, nâng cao vị thế nước Pháp.", "D": "bù đắp sự thiệt hại do cuộc Chiến tranh thế giới thứ hai gây ra."}, "answer": "B"}, {"number": 22, "text": "Ý nào không phản ánh đúng những thách thức khi Việt Nam gia nhập tổ chức ASEAN?", "options": {"A": "Lệ thuộc vốn và chịu tác động của khủng hoảng kinh tế từ bên ngoài.", "B": "Nền kinh tế bị cạnh tranh, bản sắc văn hoá có nguy cơ bị xói mòn.", "C": "Nền kinh tế có sự chuyến biến, vị trí quốc tế thay đổi.", "D": "Kẻ thù tìm mọi cách để thực hiện âm mưu \"Diễn biến hoà bình\"."}, "answer": "C"}, {"number": 23, "text": "Khẩu hiệu nào được Đảng Cộng sản Đông Dương đề ra trong Chỉ thị \"Nhật – Pháp bắn nhau và hành động của chúng ta\"?", "options": {"A": "“Đánh đuổi Pháp – Nhật”.", "B": "“Đánh Pháp đuổi Nhật”.", "C": "“Đánh đuổi đế quốc và tay sai”.", "D": "“Đánh đuổi phát xít Nhật”."}, "answer": "D"}, {"number": 24, "text": "Ra đời năm 1945, nhằm mục đích duy trì hoà bình và an nình thế giới là tổ chức", "options": {"A": "Liên minh Châu Âu.", "B": "Hiệp hội các quốc gia Đông Nam Á.", "C": "Liên hợp quốc.", "D": "Hội quốc liên."}, "answer": "C"}, {"number": 25, "text": "Trong cuộc kháng chiến chống Pháp (1945 – 1954), chiến dịch nào là chiến dịch đầu tiên ta chủ động tiến công quân Pháp?", "options": {"A": "Việt Bắc thu – đông năm 1947.", "B": "Điện Biên Phủ năm 1954.", "C": "Chiến dịch Tây Bắc năm 1952.", "D": "Biên giới thu – đông năm 1950."}, "answer": "D"}, {"number": 26, "text": "Pháp chuẩn bị tấn công lên Việt Bắc lần thứ hai để kết thúc nhanh chiến tranh bằng kế hoạch.", "options": {"A": "Nava.", "B": "Đờ Lát đơ Tátxinhi.", "C": "Rơve.", "D": "Bôlae."}, "answer": "C"}, {"number": 27, "text": "Điểm giống nhau cơ bản trong việc xác định nhiệm vụ cách mạng của Hội nghị Ban chấp hành trung ương Đảng tháng 11 – 1939 với Hội nghị tháng 5 – 1941 là gì?", "options": {"A": "Đặt nhiệm vụ giải phóng giai cấp lên hàng đầu.", "B": "Thực hiện cùng lúc nhiệm vụ giải phóng dân tộc và giai cấp.", "C": "Đặt nhiệm vụ giải phóng dân tộc lên hàng đầu.", "D": "Chỉ xác định nhiệm vụ đấu tranh giai cấp."}, "answer": "C"}, {"number": 28, "text": "Hiệp định về những cơ sở quan hệ giữa Đông Đức và Tây Đức (1972) có tác động như thế nào đến quan hệ quốc tế?", "options": {"A": "Đẩy mạnh sự hợp tác giữa Mỹ - Tây Âu.", "B": "Làm cho tình hình châu Âu vô cùng căng thẳng.", "C": "Tình hình căng thẳng ở châu Âu giảm đi rõ rệt.", "D": "Làm giảm đi tình hình căng thẳng ở châu Á"}, "answer": "C"}, {"number": 29, "text": "Thành tựu trên lĩnh vực khoa học – kỹ thuật mà Liên Xô đạt được năm 1949 có ý nghĩa", "options": {"A": "phá thế độc quyền vũ khí nguyên tử của Mĩ.", "B": "Liên Xô trở thành trụ cột của phe xã hội chủ nghĩa.", "C": "đập tan tham vọng của Mỹ là làm bá chủ thế giới .", "D": "Liên Xô là chỗ dựa vững chắc cho cách mạng trên thế giới."}, "answer": "A"}, {"number": 30, "text": "Mâu thuẫn chủ yếu trong xã hội Việt Nam sau Chiến tranh thế giới thứ nhất là mâu thuẫn giữa", "options": {"A": "toàn thể nhân dân Việt Nam với thực dân Pháp và phản động tay sai.", "B": "tư sản dân tộc Việt Nam với tư sản mại bản và thực dân Pháp.", "C": "công nhân Việt Nam với tư sản mại bản và thực dân Pháp.", "D": "nông dân Việt Nam với địa chủ phong kiến. ----------------------------------- HEÁT -----------------------------"}, "answer": "A"}]};
+const KEY='quiz-draft-v1';
+let quiz=null,st=null,tick=null;
+const $=id=>document.getElementById(id);
+const show=n=>['load','review','quiz','result'].forEach(x=>$('s-'+x).classList.toggle('hide',x!==n));
+function mmss(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+
+// tabs
+['t1','t2','t3'].forEach((t,i)=>$(t).onclick=()=>{['t1','t2','t3'].forEach((x,j)=>{$(x).classList.toggle('on',i===j);$('p'+(j+1)).classList.toggle('hide',i!==j)})});
+
+// parser (JS, đơn giản)
+function parseRaw(t){
+  t=t.normalize('NFC').replace(/www\.\S+/g,'').replace(/\bHẾT\b/g,'');
+  const ai=t.search(/(ĐÁP ÁN|Đáp án)/);
+  const body=ai>0?t.slice(0,ai):t, key=ai>0?t.slice(ai):'';
+  const ans={};for(const m of key.matchAll(/(\d+)\s*[.\-:)]\s*([A-D])\b/g))ans[+m[1]]=m[2];
+  const parts=body.split(/(?:^|\n)\s*Ca[âa]?u\s*(\d+)\s*[.:)]/i);
+  const qs=[];
+  for(let i=1;i<parts.length;i+=2){
+    const n=+parts[i],blk=parts[i+1].replace(/\s+/g,' ').trim();
+    const m=blk.match(/^(.*?)\bA[.)]\s*(.*?)\bB[.)]\s*(.*?)\bC[.)]\s*(.*?)\bD[.)]\s*(.*)$/);
+    if(!m){qs.push({number:n,text:blk,options:{A:'',B:'',C:'',D:''},answer:ans[n],flags:['không tách được lựa chọn']});continue}
+    qs.push({number:n,text:m[1].trim(),options:{A:m[2].trim(),B:m[3].trim(),C:m[4].trim(),D:m[5].trim()},answer:ans[n],flags:ans[n]?[]:['thiếu đáp án']});
+  }
+  return qs;
+}
+$('parseRaw').onclick=()=>{const q=parseRaw($('raw').value);if(!q.length){alert('Không tách được câu nào');return}openReview(q)};
+$('useSample').onclick=()=>openReview(SAMPLE.questions.map(q=>({...q,flags:[]})));
+
+function openReview(qs){
+  quiz={title:'Đề trắc nghiệm',questions:qs};show('review');
+  const miss=qs.filter(q=>!q.answer||q.flags?.length).length;
+  $('rvInfo').textContent=qs.length+' câu'+(miss?`, ${miss} câu cần xem`:'');
+  $('rvList').innerHTML='';
+  qs.forEach(q=>{
+    const d=document.createElement('div');d.className='q';
+    d.innerHTML=`<b>Câu ${q.number}</b> ${(q.flags||[]).map(f=>`<span class="flag">⚠ ${f}</span>`).join(' ')}
+    <input type="text" value="${esc(q.text)}" data-k="text">
+    ${['A','B','C','D'].map(k=>`<div class="row"><b>${k}</b><input type="text" style="flex:1" value="${esc(q.options[k])}" data-k="${k}"></div>`).join('')}
+    <div>Đáp án đúng: <select data-k="ans"><option value="">(chưa có)</option>${['A','B','C','D'].map(k=>`<option ${q.answer===k?'selected':''}>${k}</option>`).join('')}</select></div>`;
+    d.addEventListener('input',e=>{const k=e.target.dataset.k;if(k==='text')q.text=e.target.value;else if(k==='ans')q.answer=e.target.value||undefined;else q.options[k]=e.target.value});
+    $('rvList').appendChild(d);
+  });
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}
+
+// quiz
+$('startQuiz').onclick=()=>{st={i:0,picked:{},marked:[],left:quiz.questions.length*60};startQuiz()};
+function startQuiz(){show('quiz');clearInterval(tick);tick=setInterval(()=>{st.left--;save();if(st.left<=0)finish();draw()},1000);draw()}
+function save(){localStorage.setItem(KEY,JSON.stringify({quiz,st}))}
+function draw(){
+  const q=quiz.questions[st.i],n=quiz.questions.length;
+  $('clock').textContent='⏱ '+mmss(Math.max(st.left,0));$('prog').textContent=`Đã làm ${Object.keys(st.picked).length}/${n}`;
+  $('qnum').textContent=`Câu ${st.i+1}/${n}`;$('qtext').textContent=q.text;
+  $('opts').innerHTML='';
+  ['A','B','C','D'].forEach(k=>{const b=document.createElement('button');b.className='opt'+(st.picked[st.i]===k?' sel':'');b.textContent=k+'. '+q.options[k];b.onclick=()=>{st.picked[st.i]=k;save();draw()};$('opts').appendChild(b)});
+  $('prev').disabled=st.i===0;$('next').disabled=st.i===n-1;
+  $('mark').textContent=st.marked.includes(st.i)?'🚩 Bỏ đánh dấu':'🚩 Đánh dấu';
+  $('grid').innerHTML='';
+  quiz.questions.forEach((_,j)=>{const b=document.createElement('button');b.textContent=j+1;b.className=(st.picked[j]?'done ':'')+(j===st.i?'cur ':'')+(st.marked.includes(j)?'mk':'');b.onclick=()=>{st.i=j;draw()};$('grid').appendChild(b)});
+}
+$('prev').onclick=()=>{st.i--;save();draw()};$('next').onclick=()=>{st.i++;save();draw()};
+$('mark').onclick=()=>{const x=st.marked.indexOf(st.i);x<0?st.marked.push(st.i):st.marked.splice(x,1);save();draw()};
+document.addEventListener('keydown',e=>{if($('s-quiz').classList.contains('hide'))return;
+  const k=e.key.toUpperCase();if('ABCD'.includes(k)&&k.length===1){st.picked[st.i]=k;save();draw()}
+  if(e.key==='ArrowRight'&&st.i<quiz.questions.length-1){st.i++;draw()}if(e.key==='ArrowLeft'&&st.i>0){st.i--;draw()}});
+$('submit').onclick=()=>{const un=quiz.questions.length-Object.keys(st.picked).length;if(un&&!confirm(`Còn ${un} câu chưa làm. Nộp bài?`))return;finish()};
+function finish(){
+  clearInterval(tick);localStorage.removeItem(KEY);show('result');
+  const qs=quiz.questions;let ok=0,noKey=0;const wrong=[];
+  qs.forEach((q,i)=>{if(!q.answer){noKey++;return}if(st.picked[i]===q.answer)ok++;else wrong.push(i)});
+  const graded=qs.length-noKey;
+  $('score').textContent=`${ok}/${graded}  (${graded?(ok/graded*10).toFixed(2):0}/10)`;
+  $('rInfo').textContent=`Đúng ${ok}, sai ${wrong.length}${noKey?`, ${noKey} câu không có đáp án nên không chấm`:''}.`;
+  $('wrong').innerHTML=wrong.map(i=>{const q=qs[i];return `<div class="q" style="border-top:1px solid var(--bd);padding:10px 0"><b>Câu ${q.number}.</b> ${esc(q.text)}<div style="color:var(--bad)">Bạn chọn: ${st.picked[i]?st.picked[i]+'. '+esc(q.options[st.picked[i]]):'(bỏ trống)'}</div><div style="color:var(--ok)">Đúng: ${q.answer}. ${esc(q.options[q.answer])}</div></div>`}).join('')||'<p>Không có câu sai 🎉</p>';
+  $('saved').textContent='';
+}
+$('saveSim').onclick=()=>{const exp=new Date(Date.now()+7*864e5).toLocaleDateString('vi-VN');$('saved').textContent=`Đã lưu (mô phỏng). Còn 7 ngày, hết hạn ${exp}.`};
+$('retry').onclick=()=>{st={i:0,picked:{},marked:[],left:quiz.questions.length*60};startQuiz()};
+$('home').onclick=()=>{show('load');checkDraft()};
+
+// draft
+function checkDraft(){const d=localStorage.getItem(KEY);$('draftBox').classList.toggle('hide',!d)}
+$('resume').onclick=()=>{const d=JSON.parse(localStorage.getItem(KEY));quiz=d.quiz;st=d.st;startQuiz()};
+$('drop').onclick=()=>{localStorage.removeItem(KEY);checkDraft()};
+$('raw').value=`Câu 1. Thủ đô của Việt Nam là gì?
+A. Huế B. Hà Nội C. Đà Nẵng D. Cần Thơ
+Câu 2. Năm Cách mạng tháng Tám thành công là?
+A. 1930 B. 1945 C. 1954 D. 1975
+ĐÁP ÁN
+1. B 2. B`;
+checkDraft();
+</script></body></html>
