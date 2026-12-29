@@ -49,3 +49,30 @@ export async function saveAttempt(
   })
   if (error) throw error
 }
+
+export type HistoryItem = {
+  id: string
+  title: string
+  shareToken: string
+  expiresAt: string
+  quiz: Quiz
+  attempts: { score: number | null; createdAt: string }[]
+}
+
+// RLS chỉ trả đề của phiên ẩn danh hiện tại và chưa hết hạn.
+export async function listHistory(): Promise<HistoryItem[]> {
+  await ensureSession()
+  const { data, error } = await supabase
+    .from('quizzes')
+    .select('id, title, share_token, expires_at, data, attempts(score, created_at)')
+    .order('created_at', { ascending: false })
+  if (error) throw error
+  return (data ?? []).map((r) => ({
+    id: r.id,
+    title: r.title,
+    shareToken: r.share_token,
+    expiresAt: r.expires_at,
+    quiz: r.data as Quiz,
+    attempts: (r.attempts ?? []).map((a: { score: number | null; created_at: string }) => ({ score: a.score, createdAt: a.created_at })),
+  }))
+}

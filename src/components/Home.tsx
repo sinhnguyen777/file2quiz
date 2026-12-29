@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { extractText } from '../lib/extract'
 import { parseExam } from '../lib/parse'
+import { configured, listHistory, type HistoryItem } from '../lib/supabase'
 import type { Quiz } from '../lib/types'
 
 type Props = { onParsed: (q: Quiz) => void; hasDraft: boolean; onResume: () => void; onDropDraft: () => void }
@@ -10,6 +11,11 @@ export default function Home({ onParsed, hasDraft, onResume, onDropDraft }: Prop
   const [error, setError] = useState('')
   const [over, setOver] = useState(false)
   const input = useRef<HTMLInputElement>(null)
+  const [history, setHistory] = useState<HistoryItem[]>([])
+
+  useEffect(() => {
+    if (configured) listHistory().then(setHistory).catch(() => {})
+  }, [])
 
   async function handle(file: File | undefined) {
     if (!file) return
@@ -27,6 +33,7 @@ export default function Home({ onParsed, hasDraft, onResume, onDropDraft }: Prop
   }
 
   return (
+    <>
     <section className="card">
       <h1>Từ file đề thành <span className="grad">bài trắc nghiệm</span></h1>
       <p className="muted">Tải PDF (có chữ) hoặc Word .docx. File chỉ được đọc trên máy bạn, không gửi lên server.</p>
@@ -49,5 +56,28 @@ export default function Home({ onParsed, hasDraft, onResume, onDropDraft }: Prop
       {error && <p className="error">{error}</p>}
       <p className="muted small">Phase 1: trắc nghiệm 4 lựa chọn, môn chữ thuần (Lịch sử, Địa lý, GDCD...). Chưa hỗ trợ file scan, hình, công thức.</p>
     </section>
+      {history.length > 0 && (
+        <section className="card">
+          <h2>Lịch sử <span className="muted small">(tự xóa sau 7 ngày)</span></h2>
+          {history.map((h) => {
+            const days = Math.max(0, Math.ceil((new Date(h.expiresAt).getTime() - Date.now()) / 864e5))
+            const best = Math.max(-1, ...h.attempts.map((a) => a.score ?? -1))
+            return (
+              <div className="q row" key={h.id}>
+                <div>
+                  <b>{h.title}</b>
+                  <div className="muted small">
+                    {h.quiz.questions.length} câu · {h.attempts.length} lần làm
+                    {best >= 0 ? ` · cao nhất ${best} câu đúng` : ''} · còn {days} ngày
+                  </div>
+                </div>
+                <span className="sp" />
+                <button className="primary" onClick={() => onParsed(h.quiz)}>Làm lại</button>
+              </div>
+            )
+          })}
+        </section>
+      )}
+    </>
   )
 }
