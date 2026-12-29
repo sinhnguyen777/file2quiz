@@ -37,7 +37,12 @@ export default function Result({ draft, durationSec, saved, onSaved, onRetry, on
   return (
     <section className="card">
       <div className="muted">Kết quả</div>
-      <div className="big">{g.correct}/{g.graded} <span className="muted">({g.score10.toFixed(2)}/10)</span></div>
+      <div className="score">
+        <div className="ring" style={{ background: `conic-gradient(var(--ok) ${g.graded ? (g.correct / g.graded) * 360 : 0}deg, var(--bad-soft) 0)` }}>
+          <div>{g.score10.toFixed(1)}</div>
+        </div>
+        <div className="big">{g.correct}/{g.graded} <span className="muted small">câu đúng</span></div>
+      </div>
       <p className="muted">
         Đúng {g.correct}, sai {g.wrong.length}
         {quiz.questions.length > g.graded ? `, ${quiz.questions.length - g.graded} câu không có đáp án nên không chấm` : ''}.
@@ -56,7 +61,7 @@ export default function Result({ draft, durationSec, saved, onSaved, onRetry, on
         <button onClick={onHome}>Đề khác</button>
       </div>
       {saved && (
-        <p>
+        <p className="share">
           Đã lưu, còn {daysLeft} ngày. Link chia sẻ: <input readOnly value={shareUrl} onFocus={(e) => e.target.select()} />
         </p>
       )}
@@ -69,8 +74,8 @@ export default function Result({ draft, durationSec, saved, onSaved, onRetry, on
         return (
           <div className="q" key={i}>
             <b>Câu {q.number}.</b> {q.text}
-            <div className="bad">Bạn chọn: {p ? `${p}. ${q.options[p]}` : '(bỏ trống)'}</div>
-            <div className="good">Đúng: {q.answer}. {q.answer && q.options[q.answer]}</div>
+            <div className="ans bad">Bạn chọn: {p ? `${p}. ${q.options[p]}` : '(bỏ trống)'}</div>
+            <div className="ans good">Đúng: {q.answer}. {q.answer && q.options[q.answer]}</div>
           </div>
         )
       })}

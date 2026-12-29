@@ -28,7 +28,7 @@ export default function Home({ onParsed, hasDraft, onResume, onDropDraft }: Prop
 
   return (
     <section className="card">
-      <h1>Từ file đề thành bài trắc nghiệm</h1>
+      <h1>Từ file đề thành <span className="grad">bài trắc nghiệm</span></h1>
       <p className="muted">Tải PDF (có chữ) hoặc Word .docx. File chỉ được đọc trên máy bạn, không gửi lên server.</p>
       {hasDraft && (
         <div className="notice">
@@ -43,7 +43,7 @@ export default function Home({ onParsed, hasDraft, onResume, onDropDraft }: Prop
         onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); void handle(e.dataTransfer.files[0]) }}
       >
-        {busy ? 'Đang đọc file...' : 'Kéo thả file vào đây, hoặc bấm để chọn'}
+        <span className="ico">{busy ? '⏳' : '📄'}</span>{busy ? 'Đang đọc file...' : <><b>Kéo thả file vào đây</b>, hoặc bấm để chọn<div className="small">PDF · DOCX · TXT</div></>}
         <input ref={input} type="file" accept=".pdf,.docx,.txt" hidden onChange={(e) => void handle(e.target.files?.[0])} />
       </div>
       {error && <p className="error">{error}</p>}

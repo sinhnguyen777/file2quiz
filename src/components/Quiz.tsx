@@ -51,11 +51,12 @@ export default function QuizView({ draft, onChange, onSubmit }: Props) {
         <button className="primary" onClick={submit}>Nộp bài</button>
       </section>
       <section className="card">
-        <div className="muted">Câu {index + 1}/{quiz.questions.length}</div>
+        <div className="prog"><div style={{ width: `${(answered / quiz.questions.length) * 100}%` }} /></div>
+        <div className="muted small">Câu {index + 1}/{quiz.questions.length}</div>
         <h3>{q.text}</h3>
         {LETTERS.map((l) => (
           <button key={l} className={'opt' + (picked[index] === l ? ' sel' : '')} onClick={() => pick(l)}>
-            <b>{l}.</b> {q.options[l]}
+            <span className="badge">{l}</span><span>{q.options[l]}</span>
           </button>
         ))}
         <div className="row">

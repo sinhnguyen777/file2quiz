@@ -57,7 +57,7 @@ export default function App() {
 
   return (
     <main>
-      <header><b>file2quiz</b><span className="sp" /><span className="muted small">Không cần đăng nhập</span></header>
+      <header><span className="logo"><i>✦</i>file2quiz</span><span className="sp" /><span className="pill">Không cần đăng nhập</span></header>
       {error && <p className="error">{error}</p>}
       {screen === 'loading' && <section className="card">Đang tải đề...</section>}
       {screen === 'home' && (
